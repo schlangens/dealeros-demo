@@ -83,6 +83,35 @@ function Rooftop() {
   );
 }
 
+/* ---------- user menu (sign out / switch role) ---------- */
+function Me() {
+  const { role, signOut } = useDealer();
+  const r = ROLES[role];
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("click", h);
+    return () => document.removeEventListener("click", h);
+  }, []);
+  return (
+    <div className="me-wrap" ref={ref}>
+      <button className="me" onClick={() => setOpen((v) => !v)}>
+        <div className="me-av" style={{ background: colorFor(r.name) }}>{initials(r.name)}</div>
+        <div style={{ textAlign: "left" }}><div className="me-name">{r.name}</div><div className="me-role">{r.title}</div></div>
+        <Icon className="caret" d="M6 9l6 6 6-6" size={13} stroke={2.2} />
+      </button>
+      <div className={`me-menu ${open ? "open" : ""}`}>
+        <div className="me-menu-head"><div className="me-name">{r.name}</div><div className="me-role">{r.title} · Summit Auto Group</div></div>
+        <button className="me-menu-item" onClick={() => { setOpen(false); signOut(); }}>
+          <Icon className="ic" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={16} />
+          Sign out / switch role
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- AI drawer ---------- */
 function AiDrawer() {
   const { aiOpen, aiThread, closeAI, setAiThread } = useDealer();
@@ -125,7 +154,6 @@ const VIEWS = { dashboard: Dashboard, crm: Crm, customer: Customer360, desking: 
 
 function Shell() {
   const { role, view, go, openAI, visibleCustomers } = useDealer();
-  const r = ROLES[role];
   const items = NAV.filter((n) => n.roles.includes(role));
   // RBAC guard: never render a view the role can't access
   const allowed = NAV.find((n) => n.id === view);
@@ -165,10 +193,7 @@ function Shell() {
               Ask Dealer OS
             </button>
             <button className="icon-btn"><Icon d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" size={17} /><span className="dot-badge" /></button>
-            <div className="me">
-              <div className="me-av" style={{ background: colorFor(r.name) }}>{initials(r.name)}</div>
-              <div><div className="me-name">{r.name}</div><div className="me-role">{r.title}</div></div>
-            </div>
+            <Me />
           </div>
         </div>
         <div className="content"><ActiveView /></div>

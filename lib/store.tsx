@@ -14,6 +14,7 @@ type Ctx = {
   aiOpen: boolean;
   aiThread: string;
   login: (role: RoleKey) => void;
+  signOut: () => void;
   setRooftop: (r: string) => void;
   go: (view: View) => void;
   openCustomer: (id: number) => void;
@@ -42,7 +43,8 @@ export function DealerProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     loggedIn, role, rooftop, view, customer, aiOpen, aiThread,
-    login: (r) => { setRole(r); setView("dashboard"); setCustomer(null); setLoggedIn(true); window.scrollTo(0, 0); },
+    login: (r) => { setRole(r); setView("dashboard"); setCustomer(null); setRooftop("Fort Wayne Ford"); setLoggedIn(true); window.scrollTo(0, 0); },
+    signOut: () => { setLoggedIn(false); setView("dashboard"); setCustomer(null); setAiOpen(false); window.scrollTo(0, 0); },
     setRooftop,
     go: (v) => { setView(v); setCustomer(null); window.scrollTo(0, 0); },
     openCustomer: (id) => { setView("customer"); setCustomer(id); window.scrollTo(0, 0); },
