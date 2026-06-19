@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DealerProvider, useDealer } from "@/lib/store";
-import { NAV, ROLES, ROOFTOPS, colorFor, initials, type RoleKey } from "@/lib/data";
+import { INV, NAV, ROLES, ROOFTOPS, colorFor, initials, money, type RoleKey } from "@/lib/data";
 import { Icon } from "./ui";
 import { Dashboard, Crm, Customer360, Desking, Inventory, Reports, Security } from "./views";
 
@@ -79,6 +79,57 @@ function Rooftop() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/* ---------- global search (universal search) ---------- */
+function GlobalSearch() {
+  const { visibleCustomers, openCustomer, go } = useDealer();
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); inputRef.current?.focus(); setOpen(true); }
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("click", away); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("click", away); document.removeEventListener("keydown", key); };
+  }, []);
+  const ql = q.trim().toLowerCase();
+  const custs = ql ? visibleCustomers().filter((c) => (c.name + " " + c.vehicle + " " + c.source + " " + c.stage).toLowerCase().includes(ql)).slice(0, 5) : [];
+  const veh = ql ? INV.filter((v) => (v.yr + " " + v.make + " " + v.model + " " + v.trim + " " + v.stock + " " + v.vin).toLowerCase().includes(ql)).slice(0, 4) : [];
+  const choose = (fn: () => void) => { fn(); setQ(""); setOpen(false); };
+  return (
+    <div className="search" ref={ref}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+      <input ref={inputRef} value={q} placeholder="Search customers, deals, VIN, stock #…"
+        onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
+      <span className="kbd">⌘K</span>
+      {open && q.trim() && (
+        <div className="search-menu">
+          {custs.length === 0 && veh.length === 0 && <div className="search-empty">No matches for &ldquo;{q}&rdquo;.</div>}
+          {custs.length > 0 && <div className="search-sec">Customers</div>}
+          {custs.map((c) => (
+            <div className="search-res" key={"c" + c.id} onClick={() => choose(() => openCustomer(c.id))}>
+              <span className="av-sm" style={{ background: colorFor(c.name) }}>{initials(c.name)}</span>
+              <div style={{ flex: 1 }}><div className="strong">{c.name}</div><div className="muted" style={{ fontSize: "11.5px" }}>{c.vehicle} · {c.stage}</div></div>
+              <span className="muted" style={{ fontSize: 12 }}>{money(c.value)}</span>
+            </div>
+          ))}
+          {veh.length > 0 && <div className="search-sec">Inventory</div>}
+          {veh.map((v) => (
+            <div className="search-res" key={"v" + v.stock} onClick={() => choose(() => go("inventory"))}>
+              <span className="av-sm" style={{ background: v.color, fontSize: "10px" }}>{v.stock.slice(0, 2)}</span>
+              <div style={{ flex: 1 }}><div className="strong">{v.yr} {v.make} {v.model}</div><div className="muted" style={{ fontSize: "11.5px" }}>{v.trim} · Stock {v.stock}</div></div>
+              <span className="muted" style={{ fontSize: 12 }}>{money(v.price)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -183,10 +234,7 @@ function Shell() {
       <div className="main">
         <div className="topbar">
           <Rooftop />
-          <div className="search">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-            <input placeholder="Search customers, deals, VIN, stock #…" /><span className="kbd">⌘K</span>
-          </div>
+          <GlobalSearch />
           <div className="top-right">
             <button className="ai-btn" onClick={() => openAI(view === "customer" ? "customer" : "default")}>
               <Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" size={15} />
